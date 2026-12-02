@@ -92,3 +92,9 @@ AK3
 zip -r9 "../AnyKernel3-sirius-sukisu.zip" . -x '*.git*' >/dev/null
 cd ..
 ls -lh AnyKernel3-sirius-sukisu.zip
+# 同时放到 workspace 根目录，供 upload-artifact / release 使用
+if [ -n "${GITHUB_WORKSPACE:-}" ]; then
+  cp AnyKernel3-sirius-sukisu.zip "$GITHUB_WORKSPACE/"
+  cp Image.gz "$GITHUB_WORKSPACE/" 2>/dev/null || true
+  ls -lh "$GITHUB_WORKSPACE/AnyKernel3-sirius-sukisu.zip"
+fi

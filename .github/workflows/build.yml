@@ -36,7 +36,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sirius-sukisu-anykernel3
-          path: AnyKernel3-sirius-sukisu.zip
+          path: |
+            AnyKernel3-sirius-sukisu.zip
+            kernel/AnyKernel3-sirius-sukisu.zip
           if-no-files-found: warn
 
       - name: Publish release
@@ -45,5 +47,7 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: sirius-sukisu build ${{ github.run_number }}
-          files: AnyKernel3-sirius-sukisu.zip
+          files: |
+            AnyKernel3-sirius-sukisu.zip
+            kernel/AnyKernel3-sirius-sukisu.zip
           fail_on_unmatched_files: false
