@@ -29,11 +29,13 @@ curl -LSs "$SUKISU_SETUP" | bash -s builtin
 
 echo "==> 配置 $DEFCONFIG"
 make O=out ARCH=arm64 "$DEFCONFIG"
-for c in KSU KSU_MANUAL_SU KALLSYMS KALLSYMS_ALL KPROBES EXT4_FS; do
+for c in KSU KSU_MANUAL_SU KALLSYMS KALLSYMS_ALL KPROBES EXT4_FS KSU_TAMPER_SYSCALL_TABLE KSU_LSM_SECURITY_HOOKS; do
   ./scripts/config --file out/.config -e "CONFIG_$c" || true
 done
+./scripts/config --file out/.config -d CONFIG_KSU_HACK_ARM64_BRANCH_LINK || true
 make O=out ARCH=arm64 olddefconfig
-grep -E "CONFIG_KSU=|CONFIG_KALLSYMS_ALL=|CONFIG_KPROBES=|CONFIG_KPM" out/.config || true
+echo "=== KSU 相关配置复核 ==="
+grep -E "CONFIG_KSU|CONFIG_KALLSYMS_ALL|CONFIG_KPROBES|CONFIG_KPM" out/.config || true
 
 echo "==> 编译（GCC，关闭 -Werror 兼容新工具链）"
 if ! make -j"$(nproc)" O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE \
@@ -43,9 +45,10 @@ if ! make -j"$(nproc)" O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE \
   echo "==> 改用 clang-12"
   rm -rf out
   make O=out ARCH=arm64 "$DEFCONFIG"
-  for c in KSU KSU_MANUAL_SU KALLSYMS KALLSYMS_ALL KPROBES EXT4_FS; do
+  for c in KSU KSU_MANUAL_SU KALLSYMS KALLSYMS_ALL KPROBES EXT4_FS KSU_TAMPER_SYSCALL_TABLE KSU_LSM_SECURITY_HOOKS; do
     ./scripts/config --file out/.config -e "CONFIG_$c" || true
   done
+  ./scripts/config --file out/.config -d CONFIG_KSU_HACK_ARM64_BRANCH_LINK || true
   make O=out ARCH=arm64 olddefconfig
   make -j"$(nproc)" O=out ARCH=arm64 CC=clang-12 \
     CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
