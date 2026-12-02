@@ -35,8 +35,10 @@ done
 make O=out ARCH=arm64 olddefconfig
 grep -E "CONFIG_KSU=|CONFIG_KALLSYMS_ALL=|CONFIG_KPROBES=|CONFIG_KPM" out/.config || true
 
-echo "==> 编译（GCC 失败自动回退 clang-12）"
-if ! make -j"$(nproc)" O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE > /tmp/build.log 2>&1; then
+echo "==> 编译（GCC，关闭 -Werror 兼容新工具链）"
+if ! make -j"$(nproc)" O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE \
+      KCFLAGS="-Wno-error -Wno-overflow -Wno-array-bounds -Wno-stringop-overflow -Wno-format-overflow -Wno-maybe-uninitialized -Wno-misleading-indentation" \
+      > /tmp/build.log 2>&1; then
   echo "!! GCC 失败，日志尾部:"; tail -30 /tmp/build.log
   echo "==> 改用 clang-12"
   rm -rf out
@@ -46,7 +48,10 @@ if ! make -j"$(nproc)" O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE > /tmp/buil
   done
   make O=out ARCH=arm64 olddefconfig
   make -j"$(nproc)" O=out ARCH=arm64 CC=clang-12 \
-    CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- > /tmp/build2.log 2>&1 || {
+    CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-gnu- \
+    CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+    AR=llvm-ar-12 NM=llvm-nm-12 OBJCOPY=llvm-objcopy-12 OBJDUMP=llvm-objdump-12 STRIP=llvm-strip-12 LD=ld.lld-12 \
+    KCFLAGS="-Wno-error -Wno-overflow -Wno-array-bounds" > /tmp/build2.log 2>&1 || {
       echo "!! clang 也失败:"; tail -40 /tmp/build2.log; exit 1; }
 fi
 
