@@ -1,0 +1,49 @@
+name: Build SukiSU Nova kernel (sirius MI8SE 4.9.309)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          df -h /
+
+      - name: Build kernel + SukiSU
+        run: |
+          chmod +x build_sirius_sukisu.sh
+          ./build_sirius_sukisu.sh
+
+      - name: Show config
+        if: always()
+        run: |
+          grep -E "CONFIG_KSU=|CONFIG_KALLSYMS_ALL=|CONFIG_KPROBES=" kernel/out/.config 2>/dev/null || true
+          tail -40 /tmp/build.log 2>/dev/null || true
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sirius-sukisu-anykernel3
+          path: AnyKernel3-sirius-sukisu.zip
+          if-no-files-found: warn
+
+      - name: Publish release
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: sirius-sukisu build ${{ github.run_number }}
+          files: AnyKernel3-sirius-sukisu.zip
+          fail_on_unmatched_files: false

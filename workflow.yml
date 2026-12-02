@@ -1,0 +1,48 @@
+name: Build SukiSU Nova kernel (sirius / Mi 8 SE 4.9)
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_branch:
+        description: "LineageOS kernel branch (lineage-22.2 / lineage-21 / lineage-20)"
+        required: true
+        default: "lineage-22.2"
+      defconfig:
+        description: "defconfig 名称"
+        required: true
+        default: "sirius_defconfig"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout build script
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL 2>/dev/null || true
+          df -h /
+
+      - name: Build
+        env:
+          KERNEL_BRANCH: ${{ inputs.kernel_branch }}
+          DEFCONFIG: ${{ inputs.defconfig }}
+        run: |
+          chmod +x build_sirius_sukisu.sh
+          ./build_sirius_sukisu.sh
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sirius-sukisu-build
+          path: |
+            AnyKernel3-sirius-sukisu.zip
+            kernel/out/arch/arm64/boot/Image*
+          if-no-files-found: warn
+
+      - name: Show kernel config check
+        if: always()
+        run: |
+          grep -E "CONFIG_KSU|CONFIG_KALLSYMS_ALL|CONFIG_KPROBES" kernel/out/.config 2>/dev/null || true
