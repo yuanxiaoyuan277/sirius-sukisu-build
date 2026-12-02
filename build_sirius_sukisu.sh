@@ -11,9 +11,12 @@ SUKISU_SETUP="https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/ker
 echo "==> 依赖"
 sudo apt-get update -qq
 sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev zip unzip git \
-  gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu make python3 cpio rsync clang-12 || true
+  gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+  gcc-arm-linux-gnueabi binutils-arm-linux-gnueabi \
+  make python3 cpio rsync clang-12 || true
 
 export ARCH=arm64 SUBARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
 echo "==> 拉源码并切提交 $KERNEL_COMMIT"
 git clone "$KERNEL_REPO" kernel
